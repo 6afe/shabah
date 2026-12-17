@@ -1,0 +1,53 @@
+{
+  "name": "shabah",
+  "version": "1.0.0",
+  "description": "Arabic name matching across scripts: Mohammed/Muhammad/محمد are the same person, Mahmoud is not. Explainable cross-script name similarity and dedupe for Saudi/Gulf data. Zero dependencies, ESM+CJS, CLI.",
+  "license": "MIT",
+  "author": "Mohammed Alshehri (6afe)",
+  "homepage": "https://github.com/6afe/shabah#readme",
+  "bugs": {
+    "url": "https://github.com/6afe/shabah/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/6afe/shabah.git"
+  },
+  "keywords": [
+    "arabic",
+    "name-matching",
+    "transliteration",
+    "dedupe",
+    "entity-resolution",
+    "saudi",
+    "fuzzy-matching"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "shabah": "./bin/shabah.js"
+  },
+  "main": "./src/index.cjs",
+  "module": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs",
+      "require": "./src/index.cjs"
+    }
+  },
+  "files": [
+    "src",
+    "bin",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
