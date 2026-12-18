@@ -61,7 +61,9 @@ dedupe: [
 
 ```sh
 npx shabah match "محمد الشهري" "Mohammed Alshehri"
-npx shabah dedupe names.txt
+npx shabah dedupe names.txt              # add --threshold 0.8 to be looser
+npx shabah search "محمد الشهري" names.txt   # ranked matches; exit 1 if none
+npx shabah match "M. Alshehri" "Mohammed Alshehri" --json
 ```
 
 ## API
@@ -71,7 +73,11 @@ npx shabah dedupe names.txt
 - `canonicalName(name)` — known tokens become their Arabic canonical form
 - `consonantSkeleton(token)` — script-independent skeleton (`Mohammed` and
   محمد both → `mhmd`)
-- `dedupeNames(names, { threshold })` — groups of likely duplicates
+- `dedupeNames(names, { threshold })` — groups of likely duplicates (O(n²): thousands
+  of names are fine, millions are not — block by e.g. phone/DOB first)
+- `findMatches(query, candidates, { threshold = 0.65, limit, key })` — candidates
+  ranked best-first as `{ index, name, score, verdict, reasons }`; `key` is a
+  property name or function when candidates are objects
 - `KNOWN_NAMES` — the dictionary's canonical names
 
 ## How it decides
@@ -81,7 +87,11 @@ npx shabah dedupe names.txt
 2. Dictionary: if both tokens are known names, same canonical = match,
    different canonical = **no** (this is what keeps محمد ≠ محمود and
    عمر ≠ عمرو apart).
-3. Unknown names fall back to consonant skeletons and edit distance,
+3. `bin / ibn / بن` particles are ignored. Initials (`M.`) match the first
+   letter and are only ever `close`. If one name just lacks middle names
+   (every token of the shorter, 2+ tokens, is in the longer) it is `close`
+   with a reason, never an automatic `match`.
+4. Unknown names fall back to consonant skeletons and edit distance,
    capped below certainty because Arabic spelling is ambiguous.
 
 ## Honest limits

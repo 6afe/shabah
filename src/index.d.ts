@@ -11,5 +11,18 @@ export declare function dedupeNames(
   names: string[],
   options?: { threshold?: number }
 ): { indices: number[]; names: string[] }[];
+export interface FoundMatch extends NameMatch {
+  index: number;
+  name: string;
+}
+export declare function findMatches<T = string>(
+  query: string,
+  candidates: T[],
+  options?: {
+    threshold?: number;
+    limit?: number;
+    key?: (T extends object ? keyof T : never) | ((candidate: T) => string | null | undefined);
+  }
+): FoundMatch[];
 export declare const KNOWN_NAMES: string[];
 export default matchNames;

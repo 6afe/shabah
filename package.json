@@ -1,6 +1,6 @@
 {
   "name": "shabah",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Arabic name matching across scripts: Mohammed/Muhammad/محمد are the same person, Mahmoud is not. Explainable cross-script name similarity and dedupe for Saudi/Gulf data. Zero dependencies, ESM+CJS, CLI.",
   "license": "MIT",
   "author": "Mohammed Alshehri (6afe)",

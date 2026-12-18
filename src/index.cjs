@@ -53,7 +53,7 @@ const NAME_TABLE = [
   ['طلال', 'talal'],
   ['فهد', 'fahd', 'fahad'],
   ['مشعل', 'mishaal', 'meshal', 'mishal'],
-  ['هياء', 'haifa', 'hayfa'],
+  ['هيفاء', 'haifa', 'hayfa', 'haifaa'],
   ['لطيفة', 'latifa', 'lateefa'],
   ['منيرة', 'munira', 'muneera'],
   ['الجوهرة', 'aljawhara', 'jawhara'],
@@ -140,7 +140,6 @@ const NAME_TABLE = [
   ['ضيف', 'daif'],
   ['متعب', 'mutaib', 'miteb'],
   ['نواف', 'nawaf'],
-  ['سيف', 'saif'],
   ['راكان', 'rakan'],
   ['عزام', 'azzam'],
   ['فياض', 'fayyad'],
@@ -170,6 +169,25 @@ const NAME_TABLE = [
   ['سديم', 'sadeem', 'sadim'],
   ['وتين', 'wateen'],
   ['لجين', 'lujain'],
+  ['ابو', 'abu', 'abou', 'aboo'],
+  ['ام', 'umm', 'oum'],
+  ['بكر', 'bakr', 'bakar'],
+  ['رياض', 'riyadh', 'riyad'],
+  ['فواز', 'fawaz'],
+  ['مساعد', 'musaed', 'mosaed', 'musaid'],
+  ['سطام', 'sattam', 'settam'],
+  ['مهند', 'muhannad', 'mohanad'],
+  ['مازن', 'mazen', 'mazin'],
+  ['عبدالإله', 'abdulilah', 'abdelilah', 'abdulelah'],
+  ['عبدالمحسن', 'abdulmohsen', 'abdulmuhsin'],
+  ['عبدالهادي', 'abdulhadi'],
+  ['عبدالباسط', 'abdulbasit', 'abdelbasset'],
+  ['غادة', 'ghada', 'ghadah'],
+  ['هدى', 'huda', 'hoda'],
+  ['منال', 'manal'],
+  ['نجلاء', 'najla', 'najlaa'],
+  ['ريما', 'rima', 'reema'],
+  ['ملاك', 'malak'],
   // family names (الـ form canonical; bare form also indexed)
   ['الشهري', 'alshehri', 'alshahri', 'shehri', 'shahri'],
   ['القحطاني', 'alqahtani', 'qahtani'],
@@ -187,7 +205,6 @@ const NAME_TABLE = [
   ['العمري', 'alamri', 'amri'],
   ['الشريف', 'alsharif', 'sharif'],
   ['الهاشمي', 'alhashimi', 'hashimi'],
-  ['الحربي', 'alharbi'],
   ['المالكي', 'almalki', 'malki'],
   ['الثقفي', 'althaqafi', 'thaqafi'],
   ['القرني', 'alqarni', 'qarni'],
@@ -198,12 +215,26 @@ const NAME_TABLE = [
   ['الجهني', 'aljuhani', 'juhani'],
   ['البلوي', 'albalawi', 'balawi'],
   ['الرويلي', 'alruwaili', 'ruwaili'],
-  ['العنزي', 'alanazi'],
   ['الحسيني', 'alhusseini', 'husseini'],
   ['النجار', 'alnajjar', 'najjar'],
   ['الحداد', 'alhaddad', 'haddad'],
   ['الخياط', 'alkhayyat', 'khayyat'],
   ['العطار', 'alattar', 'attar'],
+  ['العجمي', 'alajmi', 'ajmi'],
+  ['الشهراني', 'alshahrani', 'shahrani'],
+  ['البقمي', 'albaqami', 'baqami'],
+  ['السديري', 'alsudairi', 'sudairi'],
+  ['التميمي', 'altamimi', 'tamimi'],
+  ['العوفي', 'alawfi', 'awfi'],
+  ['الغنام', 'alghannam', 'ghannam'],
+  ['الزامل', 'alzamil', 'zamil'],
+  ['العثيمين', 'alothaimeen', 'othaimeen'],
+  ['الراجحي', 'alrajhi', 'rajhi'],
+  ['الجابري', 'aljaberi', 'jaberi'],
+  ['الكعبي', 'alkaabi', 'kaabi'],
+  ['المري', 'almarri', 'marri'],
+  ['الهاجري', 'alhajri', 'hajri'],
+  ['اليامي', 'alyami', 'yami'],
 ];
 
 function normalizeArabic(str) {
@@ -236,9 +267,12 @@ for (const [canonical, ...variants] of NAME_TABLE) {
 }
 const KNOWN_NAMES = [...new Set(NAME_TABLE.map(([c]) => c))];
 
+/** Particles meaning "son/daughter of": ignored when matching (bin Salman = Salman's son). */
+const PARTICLES = new Set(['bin', 'ben', 'ibn', 'bint', 'binti', 'بن', 'ابن', 'بنت', 'ابنه']);
+
 /** Split a full name into comparable tokens, merging عبد + الX and dropping standalone ال/al. */
 function tokenize(name) {
-  const raw = String(name).trim().split(/[\s\-_]+/).filter(Boolean);
+  const raw = String(name).trim().split(/[\s\-_.]+/).filter(Boolean);
   const tokens = [];
   for (let i = 0; i < raw.length; i++) {
     const t = raw[i];
@@ -253,7 +287,7 @@ function tokenize(name) {
         next = raw[i + 1];
         nextNorm = isArabicToken(next) ? normalizeArabic(next) : normalizeLatin(next);
       }
-      if (isArabicToken(t)) tokens.push('عبد' + nextNorm.replace(/^ال/, 'ال'));
+      if (isArabicToken(t)) tokens.push('عبد' + nextNorm);
       else tokens.push('abdul' + nextNorm.replace(/^(al|el)/, ''));
       i++;
       continue;
@@ -274,29 +308,69 @@ const ARABIC_TO_LATIN = {
   'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': '', 'غ': 'gh', 'ف': 'f', 'ق': 'q',
   'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'w', 'ي': 'y',
 };
+// Skeleton symbols for Arabic letters whose Latin form is a digraph, so a
+// letter pair like ك+ه is never mistaken for "kh". ق joins k like Latin q.
+const ARABIC_SYMBOL = { 'ث': '0', 'ذ': '1', 'غ': '2', 'خ': 'x', 'ش': 'c', 'ق': 'k' };
 
 /**
  * Consonant skeleton of one name token, script-independent:
  * Mohammed -> mhmd, محمد -> mhmd, محمود -> mhmd (which is exactly why
  * the dictionary check matters: same skeleton, different people).
+ * A leading Arabic ال / Latin al is the article and is ignored.
  */
 function consonantSkeleton(token) {
   let s = String(token);
   if (isArabicToken(s)) {
-    s = [...normalizeArabic(s)].map((ch) => ARABIC_TO_LATIN[ch] ?? '').join('');
-  } else {
-    s = normalizeLatin(s)
-      .replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/c(?=[aou])/g, 'k')
-      .replace(/q/g, 'k');
+    s = normalizeArabic(s);
+    if (/^ال.{3,}/.test(s)) s = s.slice(2); // الزامل -> زامل (keep الله, الف)
+    s = [...s].map((ch) => ARABIC_SYMBOL[ch] ?? ARABIC_TO_LATIN[ch] ?? '').join('')
+      .replace(/[aeiou]/g, '').replace(/(.)\1+/g, '$1');
+    return s;
   }
-  s = s.replace(/^(al|el)/, '');
-  // drop vowels (keep a leading vowel-less form), collapse doubles
+  s = normalizeLatin(s)
+    .replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/c(?=[aou])/g, 'k')
+    .replace(/q/g, 'k')
+    .replace(/^(al|el)(?=.{3})/, '');
+  // drop vowels, collapse doubles
   s = s.replace(/[aeiou]/g, '');
   s = s.replace(/(.)\1+/g, '$1');
   // digraphs to single symbols for cross-script comparison
   s = s.replace(/kh/g, 'x').replace(/sh/g, 'c').replace(/th/g, '0')
     .replace(/dh/g, '1').replace(/gh/g, '2').replace(/ch/g, 'c');
   return s;
+}
+
+/**
+ * Looser skeleton for the fallback only: Arabic و/ي are often long vowels
+ * (كريم = Kareem) and a final ه/h is just the ah/ة ending, so drop medial
+ * w/y and a trailing h on both sides before comparing.
+ */
+function looseSkeleton(sk) {
+  return sk.replace(/(?<=.)[wy]/g, '').replace(/(?<=.)h$/, '').replace(/(.)\1+/g, '$1');
+}
+
+/**
+ * First-letter key for initials like "M." — script-independent. Latin vowels
+ * keep their class (a / i,e / o,u) so "A." never matches Omar; an Arabic
+ * alef/ayn start ('*') can be any vowel.
+ */
+function initialKey(token) {
+  if (isArabicToken(token)) {
+    const m = ARABIC_TO_LATIN[normalizeArabic(token)[0]];
+    return m === undefined || m === '' ? '*' : m[0];
+  }
+  const c = normalizeLatin(token)[0] || '';
+  if (c === 'a') return 'a';
+  if (c === 'e' || c === 'i') return 'i';
+  if (c === 'o' || c === 'u') return 'u';
+  return c === 'q' ? 'k' : c;
+}
+
+function sameInitial(a, b) {
+  const x = initialKey(a);
+  const y = initialKey(b);
+  const isVowel = (k) => k === 'a' || k === 'i' || k === 'u';
+  return x === y || (x === '*' && isVowel(y)) || (y === '*' && isVowel(x));
 }
 
 function editDistance(a, b) {
@@ -313,8 +387,24 @@ function editDistance(a, b) {
   return dp[a.length][b.length];
 }
 
-/** Similarity of two single tokens: {score, reason} */
+// Token pairs repeat a lot in real lists (everyone is محمد/الشهري), so memoize.
+const PAIR_CACHE = new Map();
+const PAIR_CACHE_MAX = 200000;
+
 function tokenSimilarity(a, b) {
+  if (a > b) [a, b] = [b, a]; // symmetric: one cache entry, one stable reason text
+  const key = a + '\0' + b;
+  let hit = PAIR_CACHE.get(key);
+  if (!hit) {
+    hit = tokenSimilarityUncached(a, b);
+    if (PAIR_CACHE.size >= PAIR_CACHE_MAX) PAIR_CACHE.clear();
+    PAIR_CACHE.set(key, hit);
+  }
+  return hit;
+}
+
+/** Similarity of two single tokens: {score, reason} */
+function tokenSimilarityUncached(a, b) {
   const canonA = LOOKUP.get(a);
   const canonB = LOOKUP.get(b);
   if (canonA && canonB) {
@@ -322,6 +412,13 @@ function tokenSimilarity(a, b) {
     return { score: 0.05, reason: `different known names (${canonA} vs ${canonB})` };
   }
   if (a === b) return { score: 1, reason: 'identical' };
+  // An initial ("M." / "م") against a full token: same first letter, never certain.
+  if (a.length === 1 || b.length === 1) {
+    if (a.length === 1 && b.length === 1) return { score: 0, reason: 'different' };
+    return sameInitial(a, b)
+      ? { score: 0.7, reason: 'initial matches first letter' }
+      : { score: 0, reason: 'different initial' };
+  }
   const skA = consonantSkeleton(a);
   const skB = consonantSkeleton(b);
   if (skA && skA === skB) {
@@ -329,10 +426,58 @@ function tokenSimilarity(a, b) {
     // is ambiguous, so cap below certainty.
     return { score: canonA || canonB ? 0.9 : 0.85, reason: `same consonant skeleton (${skA})` };
   }
+  const lA = looseSkeleton(skA);
+  if (lA && lA === looseSkeleton(skB) && !(canonA || canonB)) {
+    return { score: 0.8, reason: `same skeleton ignoring w/y/final h (${lA})` };
+  }
   const dist = editDistance(skA, skB);
   const maxLen = Math.max(skA.length, skB.length, 1);
   const score = Math.max(0, 1 - dist / maxLen) * 0.8;
   return { score, reason: score > 0.4 ? 'similar spelling' : 'different' };
+}
+
+/** Tokenize once; drops bin/ibn/بن particles (kept only if they are the whole name). */
+function prepare(name) {
+  const all = tokenize(name);
+  const core = all.filter((t) => !PARTICLES.has(t));
+  return core.length ? core : all;
+}
+
+function matchPrepared(tokensA, tokensB) {
+  if (!tokensA.length || !tokensB.length) {
+    return { score: 0, verdict: 'no', reasons: ['empty name'] };
+  }
+  // Greedy best alignment (order-insensitive), walking the shorter name so a
+  // missing middle name never steals a match from a real token.
+  const swap = tokensA.length > tokensB.length;
+  const [short, long] = swap ? [tokensB, tokensA] : [tokensA, tokensB];
+  const used = new Set();
+  const reasons = [];
+  let total = 0;
+  let allStrong = true;
+  for (const ta of short) {
+    let best = { score: 0, reason: 'unmatched', index: -1 };
+    long.forEach((tb, i) => {
+      if (used.has(i)) return;
+      const sim = tokenSimilarity(ta, tb);
+      if (sim.score > best.score) best = { ...sim, index: i };
+    });
+    if (best.index >= 0) used.add(best.index);
+    total += best.score;
+    if (best.score < 0.9) allStrong = false;
+    reasons.push(`${ta} ~ ${best.index >= 0 ? long[best.index] : '∅'}: ${best.reason}`);
+  }
+  let score = total / long.length;
+  if (long.length > short.length && short.length >= 2 && allStrong) {
+    // Same people often drop middle/given names: every token of the shorter
+    // name is in the longer one. Review it ("close"), never auto-merge.
+    score = Math.max(score, 0.6 + 0.3 * (short.length / long.length));
+    score = Math.min(score, 0.89);
+    reasons.push(`extra tokens in the longer name (${long.length - short.length}): review`);
+  }
+  score = Math.round(score * 1000) / 1000;
+  const verdict = score >= 0.9 ? 'match' : score >= 0.65 ? 'close' : 'no';
+  return { score, verdict, reasons };
 }
 
 /**
@@ -340,34 +485,33 @@ function tokenSimilarity(a, b) {
  * Returns { score (0..1), verdict: 'match'|'close'|'no', reasons: [...] }
  */
 function matchNames(a, b) {
-  const tokensA = tokenize(a);
-  const tokensB = tokenize(b);
-  if (!tokensA.length || !tokensB.length) {
-    return { score: 0, verdict: 'no', reasons: ['empty name'] };
-  }
-  // Greedy best alignment of tokens (order-insensitive).
-  const used = new Set();
-  const reasons = [];
-  let total = 0;
-  for (const ta of tokensA) {
-    let best = { score: 0, reason: 'unmatched', index: -1 };
-    tokensB.forEach((tb, i) => {
-      if (used.has(i)) return;
-      const sim = tokenSimilarity(ta, tb);
-      if (sim.score > best.score) best = { ...sim, index: i };
-    });
-    if (best.index >= 0) used.add(best.index);
-    total += best.score;
-    reasons.push(`${ta} ~ ${best.index >= 0 ? tokensB[best.index] : '∅'}: ${best.reason}`);
-  }
-  const denominator = Math.max(tokensA.length, tokensB.length);
-  const score = Math.round((total / denominator) * 1000) / 1000;
-  const verdict = score >= 0.9 ? 'match' : score >= 0.65 ? 'close' : 'no';
-  return { score, verdict, reasons };
+  return matchPrepared(prepare(a), prepare(b));
 }
 
 function nameSimilarity(a, b) {
   return matchNames(a, b).score;
+}
+
+/**
+ * Rank candidates against a query name, best first.
+ * options: { threshold=0.65, limit, key } — key is a property name or
+ * function when candidates are objects. Returns
+ * [{ index, name, score, verdict, reasons }] for candidates at/above threshold.
+ */
+function findMatches(query, candidates, options = {}) {
+  const threshold = options.threshold ?? 0.65;
+  const getName = typeof options.key === 'function' ? options.key
+    : options.key ? (c) => c[options.key] : (c) => c;
+  const q = prepare(query);
+  const out = [];
+  candidates.forEach((candidate, index) => {
+    const name = getName(candidate);
+    if (name == null) return;
+    const r = matchPrepared(q, prepare(name));
+    if (r.score >= threshold) out.push({ index, name: String(name), ...r });
+  });
+  out.sort((x, y) => y.score - x.score || x.index - y.index);
+  return options.limit ? out.slice(0, options.limit) : out;
 }
 
 /**
@@ -377,11 +521,12 @@ function nameSimilarity(a, b) {
  */
 function dedupeNames(names, options = {}) {
   const threshold = options.threshold ?? 0.9;
+  const prepared = names.map(prepare);
   const parent = names.map((_, i) => i);
   const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
   for (let i = 0; i < names.length; i++) {
     for (let j = i + 1; j < names.length; j++) {
-      if (nameSimilarity(names[i], names[j]) >= threshold) {
+      if (find(i) !== find(j) && matchPrepared(prepared[i], prepared[j]).score >= threshold) {
         parent[find(i)] = find(j);
       }
     }
@@ -398,6 +543,6 @@ function dedupeNames(names, options = {}) {
 }
 
 module.exports = {
-  matchNames, nameSimilarity, canonicalName, consonantSkeleton, dedupeNames, KNOWN_NAMES,
+  matchNames, nameSimilarity, canonicalName, consonantSkeleton, dedupeNames, findMatches, KNOWN_NAMES,
 };
 module.exports.default = matchNames;
